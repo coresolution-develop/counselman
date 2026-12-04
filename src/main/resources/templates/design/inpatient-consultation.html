@@ -2852,19 +2852,36 @@ function inpatientForm() {
         + '<section class="journal-section"><h2 class="section-title">' + (itemSection ? '4' : '3') + '. 보호자 정보</h2><table class="list-table"><thead><tr><th>보호자명</th><th>관계</th><th>연락처</th></tr></thead><tbody>' + guardianRows + '</tbody></table></section>'
         + '<footer class="journal-sign"><div class="sign-box"><span>상담자</span><strong>' + esc(this.meta.counselor) + '</strong></div><div class="sign-box"><span>확인자</span><strong></strong></div></footer>'
         + '</div>';
-      const css = '*{box-sizing:border-box}body{margin:0;padding:0;background:#eef2f7;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1f2937}'
-        + '.journal-doc{width:960px;margin:20px auto;padding:20px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.08)}'
-        + '.journal-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f4068;padding-bottom:10px;margin-bottom:16px}'
-        + '.journal-section{margin-bottom:20px}.section-title{font-size:13px;font-weight:700;color:#0f4068;margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid #e2e8f0}'
-        + '.kv-table{width:100%;border-collapse:collapse;font-size:12px}.kv-table td{padding:6px 10px;border:1px solid #e2e8f0}.kv-label{width:120px;background:#f8fafc;font-weight:600;color:#475569}'
-        + '.list-table{width:100%;border-collapse:collapse;font-size:12px}.list-table th,.list-table td{padding:6px 10px;border:1px solid #e2e8f0;text-align:left}.list-table th{background:#f8fafc;font-weight:600}'
-        + '.journal-sign{display:flex;gap:40px;margin-top:30px;padding-top:16px;border-top:1px solid #e2e8f0}.sign-box{display:flex;gap:20px;align-items:center;font-size:12px}'
-        + '@media print{body{background:#fff}.journal-doc{box-shadow:none;width:100%;margin:0;padding:12mm}}';
+      // A4 한 장(가로 190mm × 세로 277mm, 여백 10mm)에 맞춘다. 항목이 많으면 아래에서 줄여서 맞춘다.
+      const css = '@page{size:A4 portrait;margin:10mm}'
+        + '*{box-sizing:border-box}body{margin:0;padding:0;background:#eef2f7;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1f2937;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+        + '.journal-doc{width:190mm;margin:20px auto;padding:0;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.08)}'
+        + '.journal-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f4068;padding-bottom:8px;margin-bottom:12px}'
+        + '.journal-section{margin-bottom:12px}.section-title{font-size:13px;font-weight:700;color:#0f4068;margin:0 0 6px;padding-bottom:3px;border-bottom:1px solid #e2e8f0}'
+        + '.kv-table{width:100%;border-collapse:collapse;font-size:12px}.kv-table td{padding:4px 8px;border:1px solid #e2e8f0}.kv-label{width:120px;background:#f8fafc;font-weight:600;color:#475569}'
+        + '.list-table{width:100%;border-collapse:collapse;font-size:12px}.list-table th,.list-table td{padding:4px 8px;border:1px solid #e2e8f0;text-align:left}.list-table th{background:#f8fafc;font-weight:600}'
+        + '.journal-sign{display:flex;gap:40px;margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0}.sign-box{display:flex;gap:20px;align-items:center;font-size:12px}'
+        + '@media print{body{background:#fff}.journal-doc{box-shadow:none;margin:0}}';
       const popup = window.open('', '_blank');
       if (!popup) { alert('팝업이 차단되었습니다. 브라우저 주소창에서 팝업 허용 후 다시 시도해주세요.'); return; }
       popup.document.open();
       popup.document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>상담일지</title><style>' + css + '</style></head><body>' + bodyHtml + '</body></html>');
       popup.document.close();
+      // 한 장을 넘으면 글자·칸을 같은 비율로 줄여 A4 한 장에 맞춘다 (너무 작아지면 0.6 에서 멈추고 다음 장으로 넘긴다).
+      const doc = popup.document.querySelector('.journal-doc');
+      if (doc) {
+        const mm = 96 / 25.4;
+        const pageHeight = 277 * mm - 4;
+        let scale = 1;
+        for (let k = 0; k < 4; k++) {
+          doc.style.zoom = String(scale);
+          doc.style.width = (190 / scale) + 'mm';
+          const h = doc.getBoundingClientRect().height;
+          if (h <= pageHeight) break;
+          scale = Math.max(0.6, scale * pageHeight / h);
+          if (scale === 0.6) { doc.style.zoom = '0.6'; doc.style.width = (190 / 0.6) + 'mm'; break; }
+        }
+      }
       popup.onafterprint = function() { popup.close(); };
       popup.focus();
       popup.print();
