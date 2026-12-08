@@ -1,0 +1,23 @@
+[Unit]
+Description=Check csm / mediplat answer over HTTP and mail when they stop (TODO P0-7)
+Documentation=file:///opt/csm-next/monitor/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+# SMTP account: the same SPRING_MAIL_* values csm already uses.
+EnvironmentFile=-/opt/csm-next/env/csm-next.env
+# Overrides (ALERT_MAIL_TO, MONITOR_TARGETS, FAIL_THRESHOLD ...). Read last, so it wins.
+EnvironmentFile=-/etc/default/service-monitor
+ExecStart=/opt/csm-next/monitor/service-monitor.sh
+StateDirectory=service-monitor
+TimeoutStartSec=120
+
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+
+SyslogIdentifier=service-monitor

@@ -1,0 +1,11 @@
+[Unit]
+Description=Every minute: service-monitor.service (csm / mediplat down alert)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=service-monitor.service
+
+[Install]
+WantedBy=timers.target

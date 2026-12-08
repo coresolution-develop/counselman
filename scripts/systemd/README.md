@@ -317,3 +317,47 @@ ssh PROD '
 - staging에 올린 뒤 `touch deploy.ok`까지 해야 배포됩니다. "파일만 올리면 자동"이 아니므로 한 단계 더 필요하지만, 그만큼 실수 배포가 줄어듭니다.
 - 03:00 maintenance와 별개 타이머라 한쪽이 실패해도 다른 쪽에 영향이 없습니다 (`Before=` 순서만 보장).
 - 산출물은 항상 staging→archive로 이동(복사 아님)되므로 같은 파일이 다음날 다시 배포되는 일은 없습니다.
+
+## Service down alert (`service-monitor`)
+
+2026-08-13 mediplat 가 12.5시간 크래시 루프에 빠진 것을 사용자 신고로 알았다 (TODO P0-7).
+그래서 운영 서버가 **1분마다** csm·mediplat 에 HTTP 요청을 한 번 보내고, 응답이 없으면 메일을 보낸다.
+
+| 무엇 | 값 |
+|---|---|
+| 보는 곳 | `csm=http://127.0.0.1:18081/csm/login`, `mediplat=http://127.0.0.1:18082/` (2xx·3xx 면 정상) |
+| 알림 | **5번 연속(약 5분)** 실패하면 `[장애]` 메일, 계속 멈춰 있으면 **60분마다** `[장애 계속]`, 돌아오면 `[복구]` 메일 |
+| 메일 계정 | csm 이 이미 쓰는 `SPRING_MAIL_*` (`/opt/csm-next/env/csm-next.env`). 받는 사람 기본값은 `SPRING_MAIL_USERNAME` |
+| 기록 | `journalctl -u service-monitor` (실패할 때마다 한 줄), 상태 파일 `/var/lib/service-monitor/*.state` |
+| 파일 | `scripts/service-monitor.sh` → `/opt/csm-next/monitor/`, 유닛 `service-monitor.{service,timer}` |
+
+5분으로 잡은 이유: 02:30 정기 배포의 재시작은 알리지 않게. 서버 자체가 꺼지면 이 장치도 같이 꺼지므로 알 수 없다.
+
+### 설치
+
+**자동** — prod 브랜치에 푸시하면 `deploy-prod.yml` 의 "Install service down monitor" 단계가 설치·갱신한다
+(앱과 달리 02:30 을 기다리지 않고 바로). 처음 설치할 때 시험 메일을 한 통 보낸다. 러너가 root·sudo 가 아니면 경고만 남기고 넘어간다.
+
+**손으로** (러너가 root 가 아닐 때):
+
+```bash
+sudo install -d /opt/csm-next/monitor
+sudo install -m 0755 scripts/service-monitor.sh /opt/csm-next/monitor/
+sudo install -m 0644 scripts/systemd/service-monitor.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now service-monitor.timer
+# 시험 메일
+sudo bash -c 'set -a; . /opt/csm-next/env/csm-next.env; [ -f /etc/default/service-monitor ] && . /etc/default/service-monitor; /opt/csm-next/monitor/service-monitor.sh --test-mail'
+```
+
+### 바꾸기
+
+`/etc/default/service-monitor` 에 적으면 기본값을 덮어쓴다 (파일은 없어도 된다).
+
+```bash
+ALERT_MAIL_TO=a@example.com,b@example.com   # 여러 명은 쉼표
+FAIL_THRESHOLD=5                            # 몇 번 연속 실패하면 알릴지 (1번 = 1분)
+REMIND_MINUTES=60                           # 0 이면 다시 알리지 않음
+MONITOR_TARGETS="csm=http://127.0.0.1:18081/csm/login mediplat=http://127.0.0.1:18082/"
+```
+
+잠시 끄기: `sudo systemctl stop service-monitor.timer` (다시 켜기 `start`). 로컬 시험: `scripts/test-service-monitor.sh`.

@@ -123,3 +123,42 @@ jobs:
           # Marker last: the script deploys everything present once it sees this.
           touch "$STAGING/deploy.ok"
           echo "Staged csm.war + mediplat.jar -> $STAGING + deploy.ok. Scheduled deploy timer will apply them at the next window."
+      - name: Get service monitor files
+        uses: actions/checkout@v4
+        with:
+          path: monitor-src
+          sparse-checkout: |
+            scripts/service-monitor.sh
+            scripts/systemd/service-monitor.service
+            scripts/systemd/service-monitor.timer
+          sparse-checkout-cone-mode: false
+      - name: Install service down monitor (TODO P0-7)
+        # Unlike the app artifacts this goes live right away: it only reads
+        # http://127.0.0.1:18081 / 18082 once a minute and mails when they stop
+        # answering. Best effort: a problem here must never block a deploy.
+        continue-on-error: true
+        run: |
+          if [ "$(id -u)" = "0" ]; then SUDO=""
+          elif sudo -n true 2>/dev/null; then SUDO="sudo -n"
+          else
+            echo "::warning::runner is not root and has no sudo — install the monitor by hand (scripts/systemd/README.md 'Service down alert')"
+            exit 0
+          fi
+          src=monitor-src/scripts
+          first_install=0
+          $SUDO systemctl is-enabled --quiet service-monitor.timer 2>/dev/null || first_install=1
+          $SUDO install -d -m 0755 /opt/csm-next/monitor
+          $SUDO install -m 0755 "$src/service-monitor.sh" /opt/csm-next/monitor/service-monitor.sh
+          $SUDO install -m 0644 "$src/systemd/service-monitor.service" /etc/systemd/system/service-monitor.service
+          $SUDO install -m 0644 "$src/systemd/service-monitor.timer" /etc/systemd/system/service-monitor.timer
+          $SUDO systemctl daemon-reload
+          $SUDO systemctl enable --now service-monitor.timer
+          if [ "$first_install" = "1" ]; then
+            # One test mail on first install so we know alerts actually arrive.
+            $SUDO systemd-run --wait --quiet --collect --unit=service-monitor-test-mail \
+              -p EnvironmentFile=-/opt/csm-next/env/csm-next.env \
+              -p EnvironmentFile=-/etc/default/service-monitor \
+              /opt/csm-next/monitor/service-monitor.sh --test-mail \
+              || echo "::warning::test mail failed — check SPRING_MAIL_* in /opt/csm-next/env/csm-next.env (journalctl -u service-monitor-test-mail)"
+          fi
+          systemctl list-timers service-monitor.timer --no-pager || true
