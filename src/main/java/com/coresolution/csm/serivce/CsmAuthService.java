@@ -2092,6 +2092,33 @@ public class CsmAuthService {
                 "ALTER TABLE csm." + tableName + " ADD COLUMN inquiry text");
     }
 
+    public void touchOpenedAt(String inst, long reservationId) {
+        if (reservationId <= 0) {
+            return;
+        }
+        String safe = sanitizeInst(inst);
+        ensureCounselReservationTable(safe);
+        try {
+            jdbcTemplate.update(
+                    "UPDATE csm.counsel_reservation_" + safe + " SET opened_at = NOW() WHERE id = ?",
+                    reservationId);
+        } catch (Exception e) {
+            log.warn("[reservation] touchOpenedAt fail inst={}, id={}, err={}", safe, reservationId, e.toString());
+        }
+    }
+
+    public void clearOpenedAt(String inst, long reservationId) {
+        if (reservationId <= 0) return;
+        String safe = sanitizeInst(inst);
+        try {
+            jdbcTemplate.update(
+                    "UPDATE csm.counsel_reservation_" + safe + " SET opened_at = NULL WHERE id = ?",
+                    reservationId);
+        } catch (Exception e) {
+            log.warn("[reservation] clearOpenedAt fail inst={}, id={}, err={}", safe, reservationId, e.toString());
+        }
+    }
+
     private CounselReservation mapCounselReservationRow(Map<String, Object> row) {
         CounselReservation reservation = new CounselReservation();
         reservation.setId(row.get("id") == null ? null : ((Number) row.get("id")).longValue());
@@ -2110,6 +2137,7 @@ public class CsmAuthService {
         reservation.setCreated_at(safeText(row.get("created_at"), 19));
         reservation.setUpdated_at(safeText(row.get("updated_at"), 19));
         reservation.setOpened_at(safeText(row.get("opened_at"), 19));
+        reservation.setBeingWorkedOn(false);
         return reservation;
     }
 

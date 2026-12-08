@@ -942,7 +942,7 @@ Could not resolve placeholder 'PLATFORM_ADMIN_PASSWORD' in value "${PLATFORM_ADM
 
 ## 미해결 사항 (이번 배포 범위 아님)
 
-- ~~**서비스 다운 알림이 없다.**~~ → 2026-12-08 `service-monitor` 추가 ([scripts/systemd/README.md](../scripts/systemd/README.md)). 이번 장애를 사용자가 발견했다. 최소한 `curl 18081/18082` 를
+- **서비스 다운 알림이 없다.** 이번 장애를 사용자가 발견했다. 최소한 `curl 18081/18082` 를
   주기 실행해 실패 시 알리는 장치가 필요하다. systemd timer + 알림 스크립트면 충분하다.
 - **`PLATFORM_ADMIN_PASSWORD` 값 점검.** 2026-08-14 시점 임시값이 들어가 있다.
   이 값은 기동 시마다 운영 관리자 비밀번호를 덮어쓰므로, 정식 값으로 교체가 필요하다.
