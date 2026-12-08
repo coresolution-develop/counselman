@@ -37,7 +37,8 @@
 - **확인 필요**: `LoginAuditSessionListener`가 세션 파기 이벤트를 듣고 있어 로그아웃 감사 로그 중복/오탐 여부 검증
 - **작업량**: 30분 + 검증
 
-#### [P0-7] 서비스 다운 알림 부재 — **미착수**
+#### [P0-7] 서비스 다운 알림 부재 — **구현 (2026-12-08), prod 배포 후 시험 메일 확인 대기**
+- **구현**: `scripts/service-monitor.sh` + `service-monitor.timer` — 1분마다 18081·18082 확인, 5회 연속 실패 시 메일(SPRING_MAIL_*), 60분마다 재알림, 복구 메일. `deploy-prod.yml` 이 설치. 설명: [scripts/systemd/README.md](scripts/systemd/README.md) "Service down alert"
 - **문제**: 2026-08-13 mediplat 12.5시간 중단을 **사용자 신고로 발견**. 모니터링·알림 장치가 전혀 없음
 - **증폭 요인**: `Restart=always`라 크래시 루프 중 상태가 `failed`가 아니라 `activating (auto-restart)`로 보여 눈에 띄지 않음
 - **수정 방향**: `curl 18081` / `curl 18082` 주기 확인 후 실패 시 알림. systemd timer + 스크립트면 충분
