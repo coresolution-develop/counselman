@@ -8576,7 +8576,6 @@ public class PageController {
         }
         if (reservationId != null && reservationId > 0) {
             reservation = cs.getCounselReservationById(inst, reservationId);
-            // touchOpenedAt removed: 30분 락 개념 삭제
         }
 
         Map<String, Object> categoryDataMap = Optional.ofNullable(cs.getCategoryData(inst))
@@ -8847,36 +8846,6 @@ public class PageController {
         } catch (Exception e) {
             log.error("[design/inpatient] save fail inst={}", inst, e);
             return Map.of("ok", false, "error", "저장 중 오류가 발생했습니다.");
-        }
-    }
-
-    @GetMapping({ "counsel/inpatient/heartbeat", "/counsel/inpatient/heartbeat" })
-    @ResponseBody
-    public Map<String, Object> designCounselInpatientHeartbeat(
-            @RequestParam("reservationId") Long reservationId,
-            HttpSession session) {
-        String inst = ensureInst(session);
-        if (inst == null) return Map.of("ok", false);
-        try {
-            if (reservationId > 0) cs.touchOpenedAt(inst, reservationId);
-            return Map.of("ok", true);
-        } catch (Exception e) {
-            return Map.of("ok", false);
-        }
-    }
-
-    @PostMapping({ "counsel/inpatient/release", "/counsel/inpatient/release" })
-    @ResponseBody
-    public Map<String, Object> designCounselInpatientRelease(
-            @RequestParam("reservationId") Long reservationId,
-            HttpSession session) {
-        String inst = ensureInst(session);
-        if (inst == null) return Map.of("ok", false);
-        try {
-            if (reservationId > 0) cs.clearOpenedAt(inst, reservationId);
-            return Map.of("ok", true);
-        } catch (Exception e) {
-            return Map.of("ok", false);
         }
     }
 

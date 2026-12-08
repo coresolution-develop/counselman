@@ -2218,7 +2218,6 @@ function inpatientForm() {
           localStorage.setItem('mp_agreement_status_' + (this.meta.csIdx || 0), 'done');
         }
       });
-      this._startReservationLock();
       this._startDirtyGuard();
     },
 
@@ -2303,84 +2302,7 @@ function inpatientForm() {
       }
     },
 
-    _startReservationLock() {
-      const rid = Number(this.meta.reservationId || 0);
-      if (rid <= 0) return;
-      this._reservationLockId = rid;
-      this._reservationLockReleased = false;
-      this._reservationLockEvicted = false;
-
-      const beat = () => {
-        if (document.hidden) return Promise.resolve();
-        return fetch(ctx + '/counsel/inpatient/heartbeat?reservationId=' + rid, {
-          method: 'GET', credentials: 'same-origin',
-        })
-        .then(r => r.json().catch(() => ({ ok: false })))
-        .then(body => {
-          if (body && body.ok === false && body.locked && !this._reservationLockEvicted) {
-            this._reservationLockEvicted = true;
-            this._bypassDirtyCheck = true;
-            if (this._reservationHeartbeatTimer) {
-              clearInterval(this._reservationHeartbeatTimer);
-              this._reservationHeartbeatTimer = null;
-            }
-            const params = new URLSearchParams();
-            if (body.ownerName) params.set('_lockedBy', body.ownerName);
-            if (body.patientName) params.set('_lockedPatient', body.patientName);
-            const target = ctx + '/counsel/list' + (params.toString() ? ('?' + params.toString()) : '');
-            if (window.Turbo && typeof window.Turbo.visit === 'function') {
-              window.Turbo.visit(target);
-            } else {
-              window.location.href = target;
-            }
-          }
-        })
-        .catch(() => {});
-      };
-
-      // Fire immediately to handle Turbo cache / bfcache restoring page without server-side acquire
-      beat();
-      this._reservationHeartbeatTimer = setInterval(beat, 30000);
-
-      const releaseOnce = () => {
-        if (this._reservationLockReleased) return;
-        this._reservationLockReleased = true;
-        if (this._reservationHeartbeatTimer) {
-          clearInterval(this._reservationHeartbeatTimer);
-          this._reservationHeartbeatTimer = null;
-        }
-        const url = ctx + '/counsel/inpatient/release?reservationId=' + rid;
-        try {
-          const blob = new Blob([''], { type: 'application/x-www-form-urlencoded' });
-          if (!navigator.sendBeacon || !navigator.sendBeacon(url, blob)) {
-            fetch(url, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
-          }
-        } catch (_) {
-          fetch(url, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
-        }
-      };
-      this._reservationReleaseHandler = releaseOnce;
-
-      window.addEventListener('pagehide', releaseOnce);
-      window.addEventListener('beforeunload', releaseOnce);
-      document.addEventListener('turbo:before-cache', releaseOnce);
-    },
-
     destroy() {
-      if (this._reservationHeartbeatTimer) {
-        clearInterval(this._reservationHeartbeatTimer);
-        this._reservationHeartbeatTimer = null;
-      }
-      if (this._reservationReleaseHandler) {
-        const handler = this._reservationReleaseHandler;
-        window.removeEventListener('pagehide', handler);
-        window.removeEventListener('beforeunload', handler);
-        document.removeEventListener('turbo:before-cache', handler);
-        if (this._reservationLockId) {
-          handler();
-        }
-        this._reservationReleaseHandler = null;
-      }
       if (this._dirtyMark) {
         const root = document.querySelector('[x-data="inpatientForm()"]');
         if (root) {
