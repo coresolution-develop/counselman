@@ -50,6 +50,7 @@ import java.util.stream.Collectors;
 import javax.crypto.Cipher;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8844,6 +8845,11 @@ public class PageController {
             return res;
         } catch (IllegalArgumentException e) {
             return Map.of("ok", false, "error", e.getMessage());
+        } catch (DuplicateKeyException e) {
+            // The institution's table rejects a second journal for the same patient (unique key on the name hash).
+            log.warn("[design/inpatient] duplicate journal inst={}, err={}", inst, e.getMostSpecificCause().getMessage());
+            return Map.of("ok", false, "error",
+                    "같은 이름의 환자 상담일지가 이미 있어 새로 저장할 수 없습니다. 상담 목록에서 기존 일지를 열어 수정해 주세요.");
         } catch (Exception e) {
             log.error("[design/inpatient] save fail inst={}", inst, e);
             return Map.of("ok", false, "error", "저장 중 오류가 발생했습니다.");
