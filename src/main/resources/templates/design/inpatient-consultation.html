@@ -53,6 +53,10 @@
     @media (max-width: 820px)  { .ic-top { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 
     .ic-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .ic-name-match { margin-top: 6px; padding: 8px 10px; border: 1px solid #f59e0b; border-radius: 8px; background: #fffbeb; color: #78350f; font-size: 12px; line-height: 1.5; }
+    .ic-name-match ul { list-style: none; margin: 4px 0 0; padding: 0; }
+    .ic-name-match li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; }
+    .ic-name-match a { flex: none; font-weight: 700; color: #92400e; text-decoration: underline; padding: 4px 6px; }
     .ic-field__label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); letter-spacing: .02em; display: inline-flex; align-items: center; gap: 4px; }
     .ic-field__label .req { color: var(--danger, #ef4444); font-weight: 700; }
     .ic-field__control { position: relative; }
@@ -1117,7 +1121,18 @@
             <div class="ic-top">
               <div class="ic-field ic-field--wide">
                 <label class="ic-field__label">환자명</label>
-                <input type="text" class="ic-input" placeholder="홍길동" x-model="patient.name" />
+                <input type="text" class="ic-input" placeholder="홍길동" x-model="patient.name" @change="lookupName()" />
+                <div class="ic-name-match" x-show="nameMatches.length" x-cloak role="status">
+                  <strong>같은 이름의 상담일지가 이미 있습니다. 같은 환자라면 기존 일지를 열어 이어서 써 주세요.</strong>
+                  <ul>
+                    <template x-for="m in nameMatches" :key="m.csIdx">
+                      <li>
+                        <span x-text="[m.date, m.gender, m.birth, m.counselor ? '상담자 ' + m.counselor : '', m.result].filter(Boolean).join(' · ') || '상담일 없음'"></span>
+                        <a :href="nameMatchHref(m)">열기</a>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
               </div>
               <div class="ic-field">
                 <label class="ic-field__label">성별</label>
@@ -2555,7 +2570,7 @@ function inpatientForm() {
           body,
         });
         const data = await res.json();
-        if (!data.ok) { alert(data.error || '저장 실패'); return; }
+        if (!data.ok) { alert(data.error || '저장 실패'); if (wasNew) this.lookupName(); return; }
         this.meta.csIdx = data.csIdx;
         this.patient.id = 'P-' + data.csIdx;
         this._dirty = false;
@@ -2574,6 +2589,25 @@ function inpatientForm() {
         this._bypassDirtyCheck = false;
         this.showToast('저장되었습니다.');
       } finally { this.loading = false; }
+    },
+
+    // 같은 이름의 기존 상담일지 (중복으로 새로 저장하는 대신 기존 일지를 열게 한다)
+    nameMatches: [],
+    async lookupName() {
+      const name = (this.patient.name || '').trim();
+      if (!name) { this.nameMatches = []; return; }
+      try {
+        const params = new URLSearchParams({ name, cs_idx: Number(this.meta.csIdx) || 0 });
+        const res = await fetch(ctx + '/counsel/inpatient/lookup?' + params.toString(), { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (name !== (this.patient.name || '').trim()) return;
+        this.nameMatches = (data && data.items) || [];
+      } catch (e) {
+        this.nameMatches = [];
+      }
+    },
+    nameMatchHref(m) {
+      return ctx + '/counsel/inpatient?cs_idx=' + m.csIdx;
     },
 
     showToast(msg) {

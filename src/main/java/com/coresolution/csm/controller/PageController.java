@@ -8856,6 +8856,26 @@ public class PageController {
         }
     }
 
+    /** Existing journals with the same patient name, so the user opens one instead of saving a duplicate. */
+    @GetMapping({ "counsel/inpatient/lookup", "/counsel/inpatient/lookup" })
+    @PreAuthorize("hasAuthority('COUNSEL:READ') or hasRole('INST_ADMIN') or hasRole('PLATFORM_ADMIN')")
+    @ResponseBody
+    public Map<String, Object> designCounselInpatientLookup(
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "cs_idx", required = false, defaultValue = "0") int excludeCsIdx,
+            HttpSession session) {
+        String inst = ensureInst(session);
+        if (inst == null) return Map.of("ok", false, "items", List.of());
+        String plain = safeString(name).trim();
+        if (plain.isEmpty()) return Map.of("ok", true, "items", List.of());
+        try {
+            return Map.of("ok", true, "items", cs.findCounselsByNameHash(inst, hashSHA256(plain), excludeCsIdx, 5));
+        } catch (Exception e) {
+            log.warn("[design/inpatient] lookup fail inst={}", inst, e);
+            return Map.of("ok", false, "items", List.of());
+        }
+    }
+
     @GetMapping({ "counsel/inpatient/heartbeat", "/counsel/inpatient/heartbeat" })
     @ResponseBody
     public Map<String, Object> designCounselInpatientHeartbeat(

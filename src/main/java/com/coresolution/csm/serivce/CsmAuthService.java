@@ -3220,6 +3220,27 @@ public class CsmAuthService {
         return jdbcTemplate.update(sql, encryptedPassword, userIdx);
     }
 
+    /** Journals whose patient name hash matches, newest first. Used to point the user at an existing journal. */
+    public List<Map<String, Object>> findCounselsByNameHash(String inst, byte[] nameHash, int excludeCsIdx, int limit) {
+        if (nameHash == null) {
+            return Collections.emptyList();
+        }
+        String safe = sanitizeInst(inst);
+        String sql = "SELECT cs_idx, cs_col_02, cs_col_03, cs_col_16, cs_col_17, cs_col_19 "
+                + "FROM csm.counsel_data_" + safe + " WHERE cs_col_01_hash = ? AND cs_idx <> ? "
+                + "ORDER BY cs_idx DESC LIMIT ?";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("csIdx", rs.getInt("cs_idx"));
+            row.put("gender", Optional.ofNullable(rs.getString("cs_col_02")).orElse(""));
+            row.put("birth", Optional.ofNullable(rs.getString("cs_col_03")).orElse(""));
+            row.put("date", Optional.ofNullable(rs.getString("cs_col_16")).orElse(""));
+            row.put("counselor", Optional.ofNullable(rs.getString("cs_col_17")).orElse(""));
+            row.put("result", Optional.ofNullable(rs.getString("cs_col_19")).orElse(""));
+            return row;
+        }, nameHash, excludeCsIdx, Math.max(1, Math.min(limit, 20)));
+    }
+
     public int insertCounselData(CounselData d) {
         String safe = sanitizeInst(d.getInst());
         String sql = "INSERT INTO csm.counsel_data_" + safe + " ("
