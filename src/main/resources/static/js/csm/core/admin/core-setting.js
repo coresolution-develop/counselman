@@ -117,6 +117,11 @@ document.addEventListener("DOMContentLoaded", function () {
     moduleFeatureSection?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+  // 상담일지양식 관리 화면의 "기능 모듈 관리" 탭은 ?tab=module 로 넘어온다.
+  if (new URLSearchParams(window.location.search).get("tab") === "module") {
+    moduleFeatureSection?.scrollIntoView({ block: "start" });
+  }
+
   document.querySelectorAll(".module-feature-toggle").forEach((checkbox) => {
     checkbox.addEventListener("change", function () {
       const instCode = this.getAttribute("data-inst-code");

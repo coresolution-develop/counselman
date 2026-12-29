@@ -50,3 +50,9 @@
 .form-actions .action.danger:hover {
   background: #e03131;
 }
+
+/* notice.css 는 #core-notice-form 에만 안쪽 여백을 준다.
+   업데이트 편집 폼은 id 가 달라 입력칸이 패널 테두리에 붙어 있었다. */
+#core-update-form {
+  padding: 16px 18px 14px;
+}

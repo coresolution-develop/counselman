@@ -26,29 +26,23 @@
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/admin.css(v='20260518b')}">
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/style.css(v='20260518b')}">
 <link rel="stylesheet" th:href="@{/css/csm/core/popup/popup.css}">
+<link rel="stylesheet" th:href="@{/css/csm/core/admin/core-ui.css(v='20261229a')}">
+<script th:src="@{/js/csm/core/admin/core-ui.js(v='20261229a')}" defer></script>
 </head>
 <body>
 <div th:replace="~{csm/Include/layout :: header(info=${info})}"></div>
 <div th:replace="~{csm/Include/layout :: nav_section2('admin', '', '', '')}"></div>
 <div class="main">
   <div class="section">
-    <div class="content-top">
-      <div class="section-top">
-        <div class="content-inner">
-          <div class="inner-top">
-            <div class="inner-section">
-              <div class="inner-area">
-                <span style="cursor:pointer; color: #06603A; font-weight: 500; font-size: 12px;"
-                      onclick="location.href='/csm/core/admin'">기관 등록</span>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div class="core-page-head">
+      <div>
+        <h1 class="core-page-title">기관 등록</h1>
+        <p class="core-page-desc">기관을 고른 뒤 아래 버튼으로 수정하거나 테이블을 점검합니다.</p>
       </div>
     </div>
     <div class="content-mid">
       <div class="section-mid">
-        <div class="smsTemplateDiv" style="width: 100%;" id="myTable">
+        <div class="smsTemplateDiv core-table core-table--inst" id="myTable">
           <div class="sms-history-grid">
             <div class="grid-header">
               <div>기관코드</div>
@@ -60,17 +54,20 @@
             </div>
           </div>
           <div class="grid-body">
-            <div class="grid-row" th:if="${#lists.isEmpty(list)}">
-              <div style="grid-column:1 / -1;">기관 데이터가 없습니다.</div>
+            <div class="grid-row core-row--empty" th:if="${#lists.isEmpty(list)}">
+              <div>기관 데이터가 없습니다.</div>
             </div>
             <div class="grid-row" th:each="l : ${list}" th:if="${l != null}">
-              <div th:text="${l != null ? l.id_col_03 : ''}"></div>
-              <div th:text="${l != null ? l.id_col_02 : ''}"></div>
+              <div class="core-cell-code" th:text="${l != null ? l.id_col_03 : ''}"></div>
+              <div class="core-cell-strong" th:text="${l != null ? l.id_col_02 : ''}"></div>
               <div th:text="${l != null ? l.id_col_09 : ''}"></div>
               <div th:text="${l != null ? l.id_col_06 : ''}"></div>
               <div th:text="${l != null ? l.id_col_07 : ''}"></div>
               <div>
-                <span th:text="${l != null ? l.id_col_04 : ''}"></span>
+                <span class="core-chip"
+                      th:with="st=${l != null and l.id_col_04 != null ? l.id_col_04 : ''}"
+                      th:classappend="${#strings.equalsIgnoreCase(st, 'y') ? ' is-on' : (#strings.equalsIgnoreCase(st, 'n') ? ' is-off' : '')}"
+                      th:text="${#strings.equalsIgnoreCase(st, 'y') ? '사용' : (#strings.equalsIgnoreCase(st, 'n') ? '중지' : st)}"></span>
                 <input type="hidden" th:value="${l != null ? l.id_col_01 : ''}" id="id_col_01">
               </div>
             </div>
@@ -81,15 +78,16 @@
         <div>
           <div class="search-status-area">
             <div>
-              <span>검색수: <span class="count" th:text="|${instCount}건|"></span></span>
+              <span>기관<span class="count" th:text="|${instCount}곳|"></span></span>
             </div>
             <div class="status-area">
               <div class="section-btn">
-                <div class="btn counsel-btn" id="user-del">기관삭제</div>
-                <div class="btn counsel-btn delBtn" id="user-modi">수정</div>
-                <div class="btn counsel-btn schemaCheckBtn" id="inst-schema-check">테이블점검</div>
-                <div class="btn counsel-btn schemaRepairBtn" id="inst-schema-repair">테이블복구</div>
-                <div class="btn newBtn pop-btn counsel-btn" id="user-new" onclick="openInstPopup()">기관등록</div>
+                <div class="btn counsel-btn core-btn--danger" id="user-del" role="button" tabindex="0">기관 삭제</div>
+                <span class="core-btn-gap" aria-hidden="true"></span>
+                <div class="btn counsel-btn" id="inst-schema-check" role="button" tabindex="0">테이블 점검</div>
+                <div class="btn counsel-btn" id="inst-schema-repair" role="button" tabindex="0">테이블 복구</div>
+                <div class="btn counsel-btn" id="user-modi" role="button" tabindex="0">수정</div>
+                <div class="btn newBtn pop-btn counsel-btn" id="user-new" role="button" tabindex="0" onclick="openInstPopup()">기관 등록</div>
               </div>
             </div>
           </div>

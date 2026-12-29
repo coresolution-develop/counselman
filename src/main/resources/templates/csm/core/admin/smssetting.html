@@ -21,21 +21,29 @@
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/style.css}">
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/smssetting.css}">
 <link rel="stylesheet" th:href="@{/css/csm/core/popup/popup.css}">
+<link rel="stylesheet" th:href="@{/css/csm/core/admin/core-ui.css(v='20261229a')}">
 </head>
 <body>
 <div th:replace="~{csm/Include/layout :: header(info=${info})}"></div>
 <div th:replace="~{csm/Include/layout :: nav_section2('smssetting', '', '', '')}"></div>
 <div class="main">
   <div class="section">
+    <div class="core-page-head">
+      <div>
+        <h1 class="core-page-title">문자관리</h1>
+        <p class="core-page-desc">기관마다 적용 중인 문자 단가와 마지막으로 받은 시각입니다.</p>
+      </div>
+    </div>
     <div class="content-mid">
       <div class="section-mid">
-        <div class="smsTemplateDiv" style="width: 100%;" id="myTable">
+        <div class="smsTemplateDiv" id="myTable-wrap">
           <!-- 단가 출처 안내 (CSM-2).
                "MediCast 가 관리한다" 만 적으면 폴링이 멈춰도 화면이 똑같아 보인다.
                그래서 기관마다 마지막 수신 시각을 같이 보여준다 — 낡은 것 자체가 신호다. -->
           <div class="price-source-notice">
             단가는 <strong>MediCast</strong> 에서 관리합니다. 이 화면에서는 수정할 수 없습니다.
           </div>
+          <div class="core-table core-table--price core-table--readonly" id="myTable">
           <div class="sms-history-grid4">
             <!-- 열 정의는 smssetting.css 에 있다. 여기 인라인으로 주면 행과 갈린다 (P1-6). -->
             <div class="grid-header4">
@@ -46,7 +54,7 @@
             </div>
           </div>
           <div class="grid-body4">
-            <div class="grid-row4 grid-row4--empty" th:if="${#lists.isEmpty(list)}">
+            <div class="grid-row4 grid-row4--empty core-row--empty" th:if="${#lists.isEmpty(list)}">
               <div>기관이 없습니다.</div>
             </div>
             <div class="grid-row4"
@@ -54,7 +62,7 @@
                  th:if="${l != null and !#strings.equalsIgnoreCase(l.id_col_03, 'core')}"
                  th:with="ps=${priceStatus != null ? priceStatus.get(l.id_col_03) : null}"
                  th:attr="data-inst-code=${l.id_col_03}">
-              <div th:text="${l.id_col_02}"></div>
+              <div class="core-cell-strong" th:text="${l.id_col_02}"></div>
               <!-- 단가가 비면 화면에 `null` 이 그대로 나온다. 동작은 정상이고(폴백으로 계산된다)
                    운영자에게 보이는 표기만의 문제다. 값이 없다는 사실은 그대로 알려야 한다. -->
               <div th:with="u='미설정'"
@@ -67,14 +75,18 @@
                 <span class="price-received__age"
                       th:text="${ps != null} ? ${ps.ageText} : '수신 이력 없음'"></span>
               </div>
-              <div th:text="${l.id_col_04}"></div>
+              <div><span class="core-chip"
+                         th:with="st=${l.id_col_04 != null ? l.id_col_04 : ''}"
+                         th:classappend="${#strings.equalsIgnoreCase(st, 'y') ? ' is-on' : (#strings.equalsIgnoreCase(st, 'n') ? ' is-off' : '')}"
+                         th:text="${#strings.equalsIgnoreCase(st, 'y') ? '사용' : (#strings.equalsIgnoreCase(st, 'n') ? '중지' : st)}"></span></div>
             </div>
+          </div>
           </div>
         </div>
       </div>
       <div class="section-bot">
-        <div class="search-status-area">
-          <div><span>검색수 : <span class="count" th:text="|${instCount}건|"></span></span></div>
+        <div class="search-status-area core-bar--plain">
+          <div><span>기관<span class="count" th:text="|${instCount}곳|"></span></span></div>
         </div>
       </div>
     </div>

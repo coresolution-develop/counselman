@@ -19,6 +19,7 @@
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/admin.css}">
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/notice.css}">
 <script th:src="@{/js/csm/core/admin/core-notice.js}" defer></script>
+<link rel="stylesheet" th:href="@{/css/csm/core/admin/core-ui.css(v='20261229a')}">
 </head>
 <body>
 <div th:replace="~{csm/Include/layout :: header(info=${info})}"></div>
@@ -26,6 +27,12 @@
 
 <div class="main">
   <div class="section notice-section">
+    <div class="core-page-head">
+      <div>
+        <h1 class="core-page-title">공지관리</h1>
+        <p class="core-page-desc">기관에 보여 줄 공지를 쓰고 게시합니다. 목록에서 고르면 아래에서 고칠 수 있습니다.</p>
+      </div>
+    </div>
     <div class="content-top">
       <form method="get" th:action="@{/core/notice}" class="notice-filter">
         <select name="status" id="notice-filter-status">

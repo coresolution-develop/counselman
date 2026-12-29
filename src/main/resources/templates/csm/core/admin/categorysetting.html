@@ -24,30 +24,21 @@
 <link rel="stylesheet" th:href="@{/css/csm/core/popup/popup.css}">
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/settingpopup.css}">
 <link rel="stylesheet" th:href="@{/css/csm/core/admin/categorysetting-preview.css}">
+<link rel="stylesheet" th:href="@{/css/csm/core/admin/core-ui.css(v='20261229a')}">
 </head>
 <body>
 <div th:replace="~{csm/Include/layout :: header(info=${info})}"></div>
 <div th:replace="~{csm/Include/layout :: nav_section2('setting', '', '', '')}"></div>
 <div class="main">
   <div class="section">
-    <div class="content-top">
-      <div class="section-top">
-        <div class="content-inner">
-          <div class="inner-top">
-            <div class="inner-section">
-              <div class="inner-area">
-                <span style="cursor:pointer;" onclick="location.href='/csm/core/setting'">템플릿 관리</span>
-                |
-                <span style="cursor:pointer; color: #06603A; font-weight: 500; margin: 5px; font-size: 12px;" onclick="location.href='/csm/core/categorysetting'">상담일지양식 관리</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <nav class="core-tabs" aria-label="상담일지관리 메뉴">
+      <a class="core-tab" th:href="@{/core/setting}">템플릿 관리</a>
+      <a class="core-tab is-active" aria-current="page" th:href="@{/core/categorysetting}">상담일지양식 관리</a>
+      <a class="core-tab" th:href="@{/core/setting(tab='module')}">기능 모듈 관리</a>
+    </nav>
     <div class="content-mid">
       <div class="section-mid">
-        <div class="smsTemplateDiv" style="width: 100%;" id="myTable">
+        <div class="smsTemplateDiv core-table core-table--template" id="myTable">
           <div class="sms-history-grid4">
             <div class="grid-header4">
               <div>템플릿명</div>
@@ -56,20 +47,23 @@
             </div>
           </div>
           <div class="grid-body4">
-            <div class="grid-row4" th:if="${#lists.isEmpty(template)}">
-              <div colspan="3">템플릿이 없습니다.</div>
+            <div class="grid-row4 core-row--empty" th:if="${#lists.isEmpty(template)}">
+              <div>템플릿이 없습니다.</div>
             </div>
             <div class="grid-row4" th:each="t : ${template}" th:if="${t != null}" th:attr="data-template-idx=${t['idx']}">
-              <div th:text="${t['name']}"></div>
+              <div class="core-cell-strong" th:text="${t['name']}"></div>
               <div th:text="${t['description']}"></div>
-              <div th:text="${#strings.equalsIgnoreCase((t['del_yn']?:'N').toString(),'Y') ? '비활성화' : '활성화'}"></div>
+              <div><span class="core-chip"
+                         th:with="off=${#strings.equalsIgnoreCase((t['del_yn']?:'N').toString(),'Y')}"
+                         th:classappend="${off} ? ' is-off' : ' is-on'"
+                         th:text="${off} ? '비활성화' : '활성화'"></span></div>
             </div>
           </div>
         </div>
       </div>
       <div class="section-bot">
         <div class="search-status-area">
-          <div><span>검색수 : <span class="count" th:text="|${instCount}건|"></span></span></div>
+          <div><span>템플릿<span class="count" th:text="|${instCount}개|"></span></span></div>
           <div class="status-area">
             <div class="section-btn">
               <div class="btn newBtn pop-btn counsel-btn" id="open-category-editor">등록/수정</div>
